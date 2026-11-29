@@ -1,0 +1,51 @@
+name: Update posts manifest
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "posts/**/*.md"
+      - ".github/workflows/update-manifest.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-manifest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate posts/manifest.json
+        run: |
+          node -e '
+            const fs = require("fs");
+            const path = require("path");
+            const dir = path.join(process.cwd(), "posts");
+            fs.mkdirSync(dir, { recursive: true });
+            const files = fs
+              .readdirSync(dir)
+              .filter((f) => f.endsWith(".md") && !f.startsWith("_"))
+              .sort()
+              .reverse();
+            fs.writeFileSync(
+              path.join(dir, "manifest.json"),
+              JSON.stringify(files, null, 2) + "\n",
+              "utf8"
+            );
+          '
+
+      - name: Commit if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add posts/manifest.json
+          if git diff --staged --quiet; then
+            echo "No changes to manifest.json"
+          else
+            git commit -m "chore: update posts/manifest.json"
+            git push
+          fi
