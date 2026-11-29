@@ -1,0 +1,1137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>exp.log — computing & notes</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --bg-elev: #111622;
+      --bg-code: #080b10;
+      --ink: #e6ebf5;
+      --ink-muted: #7f8a9e;
+      --ink-dim: #4c5568;
+      --line: rgba(230, 235, 245, 0.08);
+      --accent: #68b5e8;
+      --accent-soft: rgba(104, 181, 232, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Hiragino Kaku Gothic ProN", "Noto Sans JP", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 15px;
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    a {
+      color: var(--accent);
+      text-decoration: none;
+    }
+
+    a:hover {
+      text-decoration: underline;
+    }
+
+    .app {
+      max-width: 560px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      padding: 16px 18px 56px;
+    }
+
+    /* Header */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 0 14px;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .brand {
+      cursor: pointer;
+    }
+
+    .brand-title {
+      font-family: var(--mono);
+      font-size: 15px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: var(--ink);
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-family: var(--mono);
+    }
+
+    /* Mode Switch (Graph / List) */
+    .mode-switch {
+      display: inline-flex;
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 3px;
+    }
+
+    .mode-btn {
+      appearance: none;
+      border: 0;
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    .mode-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Graph Section */
+    .graph-section {
+      margin-top: 14px;
+    }
+
+    .graph-stage {
+      position: relative;
+      width: 100%;
+      height: 300px;
+      border-radius: 16px;
+      overflow: hidden;
+      border: 1px solid var(--line);
+      background:
+        radial-gradient(circle at 50% 35%, rgba(104, 181, 232, 0.08), transparent 65%),
+        linear-gradient(180deg, #0d131f 0%, #090c12 100%);
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .graph-hud {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 10px;
+      min-height: 28px;
+    }
+
+    .selection-info {
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .selection-info strong {
+      color: var(--accent);
+      font-weight: 600;
+    }
+
+    .reset-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--bg-elev);
+      color: var(--ink-muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    .reset-btn:hover {
+      color: var(--ink);
+    }
+
+    /* List Filter Bar */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 14px 0 6px;
+      scrollbar-width: none;
+    }
+
+    .filter-bar::-webkit-scrollbar {
+      display: none;
+    }
+
+    .chip {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: transparent;
+      color: var(--ink-muted);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--accent-soft);
+      border-color: rgba(104, 181, 232, 0.35);
+      color: var(--accent);
+    }
+
+    /* Log List Items */
+    .logs {
+      margin-top: 6px;
+    }
+
+    .log-item {
+      padding: 16px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .log-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--ink-muted);
+      margin-bottom: 6px;
+    }
+
+    .node-tag {
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    .log-link {
+      display: block;
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .log-link:hover {
+      text-decoration: none;
+    }
+
+    .log-link:hover .log-title {
+      color: var(--accent);
+    }
+
+    .log-title {
+      margin: 0 0 4px;
+      font-size: 16px;
+      font-weight: 600;
+      line-height: 1.45;
+      transition: color 0.15s ease;
+    }
+
+    .log-excerpt {
+      margin: 0;
+      color: var(--ink-muted);
+      font-size: 13.5px;
+      line-height: 1.6;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Single Post View */
+    .post-view {
+      padding-top: 16px;
+    }
+
+    .back-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--bg-elev);
+      color: var(--ink-muted);
+      font-family: var(--mono);
+      font-size: 12px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      margin-bottom: 18px;
+    }
+
+    .back-btn:hover {
+      color: var(--ink);
+    }
+
+    .post-header {
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 20px;
+    }
+
+    .post-title {
+      margin: 8px 0 0;
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.4;
+    }
+
+    .post-content {
+      color: #d6deec;
+      font-size: 15px;
+      line-height: 1.8;
+      word-break: break-word;
+    }
+
+    .post-content h1,
+    .post-content h2,
+    .post-content h3 {
+      color: var(--ink);
+      margin: 26px 0 10px;
+      line-height: 1.4;
+    }
+
+    .post-content h1 { font-size: 19px; }
+    .post-content h2 { font-size: 17px; border-bottom: 1px solid var(--line); padding-bottom: 4px; }
+    .post-content h3 { font-size: 15.5px; }
+
+    .post-content p {
+      margin: 0 0 14px;
+    }
+
+    .post-content ul,
+    .post-content ol {
+      margin: 0 0 16px;
+      padding-left: 20px;
+    }
+
+    .post-content li {
+      margin-bottom: 6px;
+    }
+
+    .post-content blockquote {
+      margin: 14px 0;
+      padding: 8px 14px;
+      border-left: 2px solid var(--accent);
+      background: var(--bg-elev);
+      color: var(--ink-muted);
+      border-radius: 0 8px 8px 0;
+    }
+
+    .post-content code.inline-code {
+      font-family: var(--mono);
+      font-size: 13px;
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      padding: 1px 6px;
+      border-radius: 5px;
+      color: #9ed0f5;
+    }
+
+    .code-wrap {
+      position: relative;
+      margin: 16px 0;
+      background: var(--bg-code);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .code-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 12px;
+      border-bottom: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .copy-btn {
+      appearance: none;
+      border: 1px solid var(--line);
+      background: var(--bg-elev);
+      color: var(--ink-muted);
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .copy-btn:hover {
+      color: var(--ink);
+    }
+
+    .code-wrap pre {
+      margin: 0;
+      padding: 12px;
+      overflow-x: auto;
+      font-family: var(--mono);
+      font-size: 13px;
+      line-height: 1.55;
+      color: #d6e4ff;
+    }
+
+    .status-msg {
+      padding: 36px 0;
+      text-align: center;
+      font-family: var(--mono);
+      font-size: 13px;
+      color: var(--ink-muted);
+    }
+
+    footer {
+      margin-top: 40px;
+      padding-top: 16px;
+      border-top: 1px solid var(--line);
+      font-family: var(--mono);
+      font-size: 11.5px;
+      color: var(--ink-dim);
+      display: flex;
+      justify-content: space-between;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand" id="brandHome" role="button" tabindex="0">
+        <div class="brand-title">exp.log</div>
+        <div class="brand-sub">computing &amp; daily notes</div>
+      </div>
+      <div class="mode-switch" id="modeSwitch" role="tablist" aria-label="View mode">
+        <button id="btnGraph" class="mode-btn active" type="button">Graph</button>
+        <button id="btnList" class="mode-btn" type="button">List</button>
+      </div>
+    </header>
+
+    <!-- Home View -->
+    <div id="homeView">
+      <section id="graphSection" class="graph-section">
+        <div class="graph-stage" id="graphStage">
+          <canvas id="graphCanvas"></canvas>
+        </div>
+        <div class="graph-hud">
+          <div id="selectionInfo" class="selection-info">
+            all entries — <span>tap a node to filter</span>
+          </div>
+          <button id="resetBtn" class="reset-btn" type="button">reset</button>
+        </div>
+      </section>
+
+      <div id="filterBar" class="filter-bar" style="display: none;"></div>
+      <main id="logsContainer" class="logs">
+        <div class="status-msg">loading logs...</div>
+      </main>
+    </div>
+
+    <!-- Single Article View -->
+    <article id="postView" class="post-view" style="display: none;">
+      <button id="backBtn" class="back-btn" type="button">← back</button>
+      <div id="postContentWrap"></div>
+    </article>
+
+    <footer>
+      <span># for IT folks</span>
+      <span>take@localhost</span>
+    </footer>
+  </div>
+
+  <script>
+    const POSTS_DIR = "./posts";
+
+    // Frontmatter parser
+    function parseMarkdownPost(rawText, fileName) {
+      const match = rawText.match(/^---\s*\r?\n([\s\S]*?)\r?\n---\s*\r?\n?([\s\S]*)$/);
+      const meta = {};
+      let body = rawText.trim();
+
+      if (match) {
+        body = match[2].trim();
+        const lines = match[1].split(/\r?\n/);
+        for (const line of lines) {
+          const idx = line.indexOf(":");
+          if (idx === -1) continue;
+          const key = line.slice(0, idx).trim();
+          let val = line.slice(idx + 1).trim();
+
+          if (key === "nodes") {
+            val = val.replace(/^\[|\]$/g, "");
+            meta.nodes = val
+              .split(",")
+              .map((s) => s.trim().replace(/^["']|["']$/g, ""))
+              .filter(Boolean);
+          } else {
+            meta[key] = val.replace(/^["']|["']$/g, "");
+          }
+        }
+      }
+
+      const plainExcerpt = body
+        .replace(/```[\s\S]*?```/g, "")
+        .replace(/[#>*`_\-\[\]]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+
+      return {
+        file: fileName,
+        title: meta.title || fileName.replace(/\.md$/, ""),
+        date: meta.date || "",
+        nodes: Array.isArray(meta.nodes) ? meta.nodes : [],
+        excerpt: meta.summary || plainExcerpt,
+        body
+      };
+    }
+
+    // Minimal safe Markdown to HTML renderer
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderInlineMarkdown(text) {
+      let s = escapeHtml(text);
+      s = s.replace(/`([^`]+)`/g, '<code class="inline-code">$1</code>');
+      s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      s = s.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+      return s;
+    }
+
+    function renderMarkdown(md) {
+      const codeBlocks = [];
+      const textWithPlaceholders = md.replace(/```([a-zA-Z0-9_-]*)\r?\n([\s\S]*?)```/g, (_, lang, code) => {
+        const idx = codeBlocks.length;
+        codeBlocks.push({ lang: lang || "text", code: code.replace(/\r?\n$/, "") });
+        return `\n@@CODE_BLOCK_${idx}@@\n`;
+      });
+
+      const lines = textWithPlaceholders.split(/\r?\n/);
+      const html = [];
+      let inList = false;
+
+      const closeList = () => {
+        if (inList) {
+          html.push("</ul>");
+          inList = false;
+        }
+      };
+
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+
+        const codeMatch = line.match(/^@@CODE_BLOCK_(\d+)@@$/);
+        if (codeMatch) {
+          closeList();
+          const cb = codeBlocks[Number(codeMatch[1])];
+          html.push(`
+            <div class="code-wrap">
+              <div class="code-head">
+                <span>${escapeHtml(cb.lang)}</span>
+                <button type="button" class="copy-btn" data-code-idx="${codeMatch[1]}">copy</button>
+              </div>
+              <pre><code>${escapeHtml(cb.code)}</code></pre>
+            </div>
+          `);
+          continue;
+        }
+
+        if (!line) {
+          closeList();
+          continue;
+        }
+
+        if (line.startsWith("### ")) {
+          closeList();
+          html.push(`<h3>${renderInlineMarkdown(line.slice(4))}</h3>`);
+        } else if (line.startsWith("## ")) {
+          closeList();
+          html.push(`<h2>${renderInlineMarkdown(line.slice(3))}</h2>`);
+        } else if (line.startsWith("# ")) {
+          closeList();
+          html.push(`<h1>${renderInlineMarkdown(line.slice(2))}</h1>`);
+        } else if (line.startsWith("> ")) {
+          closeList();
+          html.push(`<blockquote>${renderInlineMarkdown(line.slice(2))}</blockquote>`);
+        } else if (/^[-*]\s+/.test(line)) {
+          if (!inList) {
+            html.push("<ul>");
+            inList = true;
+          }
+          html.push(`<li>${renderInlineMarkdown(line.replace(/^[-*]\s+/, ""))}</li>`);
+        } else {
+          closeList();
+          html.push(`<p>${renderInlineMarkdown(line)}</p>`);
+        }
+      }
+
+      closeList();
+      return { html: html.join("\n"), codeBlocks };
+    }
+
+    // Load manifest & markdown files
+    async function fetchAllArticles() {
+      const res = await fetch(`${POSTS_DIR}/manifest.json`, { cache: "no-store" });
+      if (!res.ok) throw new Error("manifest.json could not be loaded");
+      const list = await res.json();
+      if (!Array.isArray(list)) return [];
+
+      const loaded = await Promise.all(
+        list.map(async (item) => {
+          const fileName = typeof item === "string" ? item : item.file;
+          if (!fileName) return null;
+          const fileRes = await fetch(`${POSTS_DIR}/${encodeURIComponent(fileName)}`, { cache: "no-store" });
+          if (!fileRes.ok) return null;
+          const text = await fileRes.text();
+          return parseMarkdownPost(text, fileName);
+        })
+      );
+
+      return loaded.filter(Boolean);
+    }
+
+    function buildGraphFromArticles(articles) {
+      const nodeMap = new Map();
+      const edgeMap = new Map();
+
+      const ensureNode = (label) => {
+        if (!nodeMap.has(label)) {
+          nodeMap.set(label, {
+            id: label,
+            label,
+            count: 0,
+            x: 0,
+            y: 0,
+            vx: 0,
+            vy: 0,
+            r: 18,
+            phase: Math.random() * Math.PI * 2,
+            speed: 0.0011 + Math.random() * 0.0007
+          });
+        }
+        return nodeMap.get(label);
+      };
+
+      const addEdge = (a, b) => {
+        if (a === b) return;
+        const pair = [a, b].sort();
+        const key = `${pair[0]}--${pair[1]}`;
+        edgeMap.set(key, {
+          source: pair[0],
+          target: pair[1],
+          weight: (edgeMap.get(key)?.weight || 0) + 1
+        });
+      };
+
+      for (const art of articles) {
+        const uniqueNodes = [...new Set(art.nodes || [])];
+        for (const n of uniqueNodes) {
+          ensureNode(n).count += 1;
+        }
+        for (let i = 0; i < uniqueNodes.length; i++) {
+          for (let j = i + 1; j < uniqueNodes.length; j++) {
+            addEdge(uniqueNodes[i], uniqueNodes[j]);
+          }
+        }
+      }
+
+      const nodes = [...nodeMap.values()].map((n) => ({
+        ...n,
+        r: Math.min(25, Math.max(16, 15 + n.count * 2.2))
+      }));
+
+      return { nodes, edges: [...edgeMap.values()] };
+    }
+
+    // State
+    let articles = [];
+    let graphData = { nodes: [], edges: [] };
+    let selectedNode = null;
+    let mode = "graph";
+
+    // DOM
+    const brandHome = document.getElementById("brandHome");
+    const modeSwitch = document.getElementById("modeSwitch");
+    const btnGraph = document.getElementById("btnGraph");
+    const btnList = document.getElementById("btnList");
+    const homeView = document.getElementById("homeView");
+    const postView = document.getElementById("postView");
+    const postContentWrap = document.getElementById("postContentWrap");
+    const backBtn = document.getElementById("backBtn");
+    const graphSection = document.getElementById("graphSection");
+    const filterBar = document.getElementById("filterBar");
+    const logsContainer = document.getElementById("logsContainer");
+    const selectionInfo = document.getElementById("selectionInfo");
+    const resetBtn = document.getElementById("resetBtn");
+    const stage = document.getElementById("graphStage");
+    const canvas = document.getElementById("graphCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let width = 0;
+    let height = 0;
+
+    function resizeCanvas() {
+      if (homeView.style.display === "none" || mode !== "graph") return;
+      const rect = stage.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = rect.width;
+      height = rect.height;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+      graphData.nodes.forEach((n, idx) => {
+        if (n.x === 0 && n.y === 0) {
+          const angle = (idx / Math.max(1, graphData.nodes.length)) * Math.PI * 2;
+          const rad = Math.min(width, height) * 0.25;
+          n.x = width * 0.5 + Math.cos(angle) * rad;
+          n.y = height * 0.5 + Math.sin(angle) * rad;
+        }
+      });
+    }
+
+    function setSelectedNode(nodeId) {
+      selectedNode = selectedNode === nodeId ? null : nodeId;
+      updateHUD();
+      renderLogs();
+      renderFilterChips();
+    }
+
+    function updateHUD() {
+      if (selectedNode) {
+        selectionInfo.innerHTML = `node: <strong>${escapeHtml(selectedNode)}</strong>`;
+      } else {
+        selectionInfo.innerHTML = `all entries — <span>tap a node to filter</span>`;
+      }
+    }
+
+    function renderFilterChips() {
+      const labels = ["All", ...graphData.nodes.map((n) => n.label)];
+      filterBar.innerHTML = "";
+      labels.forEach((label) => {
+        const active = (label === "All" && !selectedNode) || selectedNode === label;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `chip ${active ? "active" : ""}`;
+        btn.textContent = label;
+        btn.addEventListener("click", () => {
+          selectedNode = label === "All" ? null : label;
+          updateHUD();
+          renderLogs();
+          renderFilterChips();
+        });
+        filterBar.appendChild(btn);
+      });
+    }
+
+    function renderLogs() {
+      const filtered = selectedNode
+        ? articles.filter((a) => (a.nodes || []).includes(selectedNode))
+        : articles;
+
+      logsContainer.innerHTML = "";
+      if (filtered.length === 0) {
+        logsContainer.innerHTML = `<div class="status-msg">${
+          selectedNode ? `no logs for "${escapeHtml(selectedNode)}"` : "no posts found in posts/"
+        }</div>`;
+        return;
+      }
+
+      filtered.forEach((art) => {
+        const el = document.createElement("article");
+        el.className = "log-item";
+
+        const tagsHtml = (art.nodes || [])
+          .map((n) => `<span class="node-tag" data-node="${escapeHtml(n)}">${escapeHtml(n)}</span>`)
+          .join("");
+
+        const postUrl = `?post=${encodeURIComponent(art.file)}`;
+
+        el.innerHTML = `
+          <div class="log-meta">
+            <span>${escapeHtml(art.date)}</span>
+            ${tagsHtml}
+          </div>
+          <a class="log-link" href="${postUrl}" data-file="${escapeHtml(art.file)}">
+            <h2 class="log-title">${escapeHtml(art.title)}</h2>
+            <p class="log-excerpt">${escapeHtml(art.excerpt)}</p>
+          </a>
+        `;
+
+        el.querySelectorAll(".node-tag").forEach((tag) => {
+          tag.addEventListener("click", (e) => {
+            e.preventDefault();
+            setSelectedNode(tag.dataset.node);
+          });
+        });
+
+        el.querySelector(".log-link").addEventListener("click", (e) => {
+          e.preventDefault();
+          openPost(art.file, true);
+        });
+
+        logsContainer.appendChild(el);
+      });
+    }
+
+    // Navigation between Home and Single Post
+    function showHome(pushHistory = false) {
+      postView.style.display = "none";
+      homeView.style.display = "block";
+      modeSwitch.style.display = "inline-flex";
+      document.title = "exp.log — computing & notes";
+
+      if (pushHistory) {
+        history.pushState({}, "", window.location.pathname);
+      }
+      resizeCanvas();
+    }
+
+    function openPost(fileName, pushHistory = false) {
+      const art = articles.find((a) => a.file === fileName);
+      homeView.style.display = "none";
+      modeSwitch.style.display = "none";
+      postView.style.display = "block";
+      window.scrollTo({ top: 0, behavior: "instant" });
+
+      if (pushHistory) {
+        const url = `${window.location.pathname}?post=${encodeURIComponent(fileName)}`;
+        history.pushState({ post: fileName }, "", url);
+      }
+
+      if (!art) {
+        postContentWrap.innerHTML = `<div class="status-msg">post not found: ${escapeHtml(fileName)}</div>`;
+        return;
+      }
+
+      document.title = `${art.title} — exp.log`;
+
+      const tagsHtml = (art.nodes || [])
+        .map((n) => `<span class="node-tag" data-node="${escapeHtml(n)}">${escapeHtml(n)}</span>`)
+        .join("");
+
+      const rendered = renderMarkdown(art.body);
+
+      postContentWrap.innerHTML = `
+        <div class="post-header">
+          <div class="log-meta">
+            <span>${escapeHtml(art.date)}</span>
+            ${tagsHtml}
+          </div>
+          <h1 class="post-title">${escapeHtml(art.title)}</h1>
+        </div>
+        <div class="post-content">${rendered.html}</div>
+      `;
+
+      // Tag click inside post returns to home filtered by that node
+      postContentWrap.querySelectorAll(".node-tag").forEach((tag) => {
+        tag.addEventListener("click", () => {
+          selectedNode = tag.dataset.node;
+          updateHUD();
+          renderLogs();
+          renderFilterChips();
+          showHome(true);
+        });
+      });
+
+      // Code copy buttons
+      postContentWrap.querySelectorAll(".copy-btn").forEach((btn) => {
+        btn.addEventListener("click", async () => {
+          const idx = Number(btn.dataset.codeIdx);
+          const rawCode = rendered.codeBlocks[idx]?.code || "";
+          try {
+            await navigator.clipboard.writeText(rawCode);
+            btn.textContent = "copied";
+            setTimeout(() => { btn.textContent = "copy"; }, 1400);
+          } catch (_) {
+            btn.textContent = "failed";
+          }
+        });
+      });
+    }
+
+    brandHome.addEventListener("click", () => showHome(true));
+    backBtn.addEventListener("click", () => {
+      if (history.state && history.state.post) {
+        history.back();
+      } else {
+        showHome(true);
+      }
+    });
+
+    window.addEventListener("popstate", () => {
+      const params = new URLSearchParams(window.location.search);
+      const postFile = params.get("post");
+      if (postFile) {
+        openPost(postFile, false);
+      } else {
+        showHome(false);
+      }
+    });
+
+    // Mode switching
+    btnGraph.addEventListener("click", () => {
+      mode = "graph";
+      btnGraph.classList.add("active");
+      btnList.classList.remove("active");
+      graphSection.style.display = "block";
+      filterBar.style.display = "none";
+      resizeCanvas();
+    });
+
+    btnList.addEventListener("click", () => {
+      mode = "list";
+      btnList.classList.add("active");
+      btnGraph.classList.remove("active");
+      graphSection.style.display = "none";
+      filterBar.style.display = "flex";
+      renderFilterChips();
+    });
+
+    resetBtn.addEventListener("click", () => {
+      selectedNode = null;
+      updateHUD();
+      renderLogs();
+    });
+
+    // Pointer interaction for graph
+    let draggingNode = null;
+    let pointerDownPos = { x: 0, y: 0 };
+    let movedDistance = 0;
+
+    function getPointerPos(e) {
+      const rect = canvas.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    function hitTest(px, py) {
+      for (let i = graphData.nodes.length - 1; i >= 0; i--) {
+        const n = graphData.nodes[i];
+        if (Math.hypot(px - n.x, py - n.y) <= n.r + 10) return n;
+      }
+      return null;
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      const pos = getPointerPos(e);
+      pointerDownPos = pos;
+      movedDistance = 0;
+      const hit = hitTest(pos.x, pos.y);
+      if (hit) {
+        draggingNode = hit;
+        canvas.setPointerCapture(e.pointerId);
+      }
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!draggingNode) return;
+      const pos = getPointerPos(e);
+      movedDistance += Math.hypot(pos.x - pointerDownPos.x, pos.y - pointerDownPos.y);
+      pointerDownPos = pos;
+      draggingNode.x = Math.max(draggingNode.r + 8, Math.min(width - draggingNode.r - 8, pos.x));
+      draggingNode.y = Math.max(draggingNode.r + 8, Math.min(height - draggingNode.r - 8, pos.y));
+      draggingNode.vx = 0;
+      draggingNode.vy = 0;
+    });
+
+    canvas.addEventListener("pointerup", () => {
+      if (!draggingNode) return;
+      const tapped = draggingNode;
+      draggingNode = null;
+      if (movedDistance < 8) setSelectedNode(tapped.id);
+    });
+
+    // Underwater physics
+    const nodeById = () => new Map(graphData.nodes.map((n) => [n.id, n]));
+
+    function stepPhysics(time) {
+      const map = nodeById();
+      const cx = width * 0.5;
+      const cy = height * 0.5;
+
+      for (const n of graphData.nodes) {
+        if (n === draggingNode) continue;
+        const floatX = Math.cos(time * n.speed + n.phase) * 0.014;
+        const floatY = Math.sin(time * n.speed * 0.85 + n.phase * 1.3) * 0.016;
+        n.vx += floatX + (cx - n.x) * 0.00018;
+        n.vy += floatY + (cy - n.y) * 0.00018;
+      }
+
+      for (let i = 0; i < graphData.nodes.length; i++) {
+        for (let j = i + 1; j < graphData.nodes.length; j++) {
+          const a = graphData.nodes[i];
+          const b = graphData.nodes[j];
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const minDist = a.r + b.r + 32;
+          if (dist < minDist) {
+            const force = ((minDist - dist) / minDist) * 0.035;
+            const nx = dx / dist;
+            const ny = dy / dist;
+            if (a !== draggingNode) { a.vx -= nx * force; a.vy -= ny * force; }
+            if (b !== draggingNode) { b.vx += nx * force; b.vy += ny * force; }
+          }
+        }
+      }
+
+      const idealLen = Math.min(width, height) * 0.34;
+      for (const edge of graphData.edges) {
+        const a = map.get(edge.source);
+        const b = map.get(edge.target);
+        if (!a || !b) continue;
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy) || 1;
+        const diff = (dist - idealLen) * 0.00045;
+        const nx = dx / dist;
+        const ny = dy / dist;
+        if (a !== draggingNode) { a.vx += nx * diff; a.vy += ny * diff; }
+        if (b !== draggingNode) { b.vx -= nx * diff; b.vy -= ny * diff; }
+      }
+
+      const damping = 0.92;
+      for (const n of graphData.nodes) {
+        if (n === draggingNode) continue;
+        n.vx *= damping;
+        n.vy *= damping;
+        n.x += n.vx;
+        n.y += n.vy;
+
+        const pad = n.r + 12;
+        if (n.x < pad) { n.x = pad; n.vx = Math.abs(n.vx) * 0.4; }
+        if (n.x > width - pad) { n.x = width - pad; n.vx = -Math.abs(n.vx) * 0.4; }
+        if (n.y < pad) { n.y = pad; n.vy = Math.abs(n.vy) * 0.4; }
+        if (n.y > height - pad) { n.y = height - pad; n.vy = -Math.abs(n.vy) * 0.4; }
+      }
+    }
+
+    function drawGraph() {
+      ctx.clearRect(0, 0, width, height);
+      const map = nodeById();
+
+      const connected = new Set();
+      if (selectedNode) {
+        connected.add(selectedNode);
+        for (const e of graphData.edges) {
+          if (e.source === selectedNode) connected.add(e.target);
+          if (e.target === selectedNode) connected.add(e.source);
+        }
+      }
+
+      for (const e of graphData.edges) {
+        const a = map.get(e.source);
+        const b = map.get(e.target);
+        if (!a || !b) continue;
+
+        const highlighted =
+          !selectedNode || (e.source === selectedNode || e.target === selectedNode);
+
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.strokeStyle = highlighted
+          ? `rgba(104, 181, 232, ${Math.min(0.45, 0.16 + e.weight * 0.08)})`
+          : "rgba(230, 235, 245, 0.04)";
+        ctx.lineWidth = highlighted ? 1 + Math.min(2, e.weight * 0.5) : 1;
+        ctx.stroke();
+      }
+
+      for (const n of graphData.nodes) {
+        const isSelected = selectedNode === n.id;
+        const isActive = !selectedNode || connected.has(n.id);
+        const alpha = isActive ? 1 : 0.28;
+
+        ctx.save();
+        ctx.globalAlpha = alpha;
+
+        const grad = ctx.createRadialGradient(n.x, n.y, n.r * 0.2, n.x, n.y, n.r * 1.5);
+        grad.addColorStop(
+          0,
+          isSelected ? "rgba(104, 181, 232, 0.34)" : "rgba(104, 181, 232, 0.14)"
+        );
+        grad.addColorStop(1, "rgba(104, 181, 232, 0)");
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r * 1.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = isSelected ? "#16283b" : "#101724";
+        ctx.strokeStyle = isSelected ? "#7cc3f2" : "rgba(104, 181, 232, 0.42)";
+        ctx.lineWidth = isSelected ? 2 : 1.2;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, n.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isSelected ? "#ffffff" : "#dce5f5";
+        ctx.font = `600 11px ${getComputedStyle(document.documentElement).getPropertyValue("--mono")}`;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText(n.label, n.x, n.y);
+
+        ctx.restore();
+      }
+    }
+
+    function loop(time) {
+      if (homeView.style.display !== "none" && mode === "graph") {
+        stepPhysics(time);
+        drawGraph();
+      }
+      requestAnimationFrame(loop);
+    }
+
+    async function init() {
+      try {
+        articles = await fetchAllArticles();
+      } catch (err) {
+        logsContainer.innerHTML = `<div class="status-msg">failed to load posts/manifest.json</div>`;
+        return;
+      }
+
+      graphData = buildGraphFromArticles(articles);
+      updateHUD();
+      renderLogs();
+      renderFilterChips();
+
+      const params = new URLSearchParams(window.location.search);
+      const postFile = params.get("post");
+      if (postFile) {
+        openPost(postFile, false);
+      } else {
+        resizeCanvas();
+      }
+
+      requestAnimationFrame(loop);
+    }
+
+    window.addEventListener("resize", resizeCanvas);
+    init();
+  </script>
+</body>
+</html>
