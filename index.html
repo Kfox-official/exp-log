@@ -803,7 +803,7 @@
       postView.style.display = "none";
       homeView.style.display = "block";
       modeSwitch.style.display = "inline-flex";
-      document.title = "exp.log — computing & notes";
+      document.title = "take's vault — computing & notes";
 
       if (pushHistory) {
         history.pushState({}, "", window.location.pathname);
@@ -828,7 +828,7 @@
         return;
       }
 
-      document.title = `${art.title} — exp.log`;
+      document.title = `${art.title} — take's vault`;
 
       const tagsHtml = (art.nodes || [])
         .map((n) => `<span class="node-tag" data-node="${escapeHtml(n)}">${escapeHtml(n)}</span>`)
