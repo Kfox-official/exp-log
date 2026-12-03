@@ -2,7 +2,6 @@
 title: "記事タイトルをここに入力"
 date: 2026-11-29
 nodes: [Android, Linux, AI]
-summary: "一覧表示や冒頭に出す短い概要（任意）"
 ---
 
 ## 概要
